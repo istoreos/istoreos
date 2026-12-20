@@ -1,0 +1,33 @@
+From 955b263c421c6fe5075369c52199f278289ec8c4 Mon Sep 17 00:00:00 2001
+From: Chaoyi Chen <chaoyi.chen@rock-chips.com>
+Date: Tue, 6 Jan 2026 15:15:13 +0800
+Subject: [PATCH] arm64: dts: rockchip: Fix wrong register range of rk3576 gpu
+
+According to RK3576 TRM part1 Table 1-1 Address Mapping, the size of
+the GPU registers is 128 KB.
+
+The current mapping incorrectly includes the addresses of multiple
+following IP like the eInk interface at 0x27900000. This has not
+been detected by the DT tooling as none of the extra mapped IP is
+described in the upstream RK3576 DT so far.
+
+Fixes: 57b1ce903966 ("arm64: dts: rockchip: Add rk3576 SoC base DT")
+Signed-off-by: Chaoyi Chen <chaoyi.chen@rock-chips.com>
+Reviewed-by: Nicolas Frattaroli <nicolas.frattaroli@collabora.com>
+Reviewed-by: Sebastian Reichel <sebastian.reichel@collabora.com>
+Link: https://patch.msgid.link/20260106071513.209-1-kernel@airkyi.com
+Signed-off-by: Heiko Stuebner <heiko@sntech.de>
+---
+ arch/arm64/boot/dts/rockchip/rk3576.dtsi | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+--- a/arch/arm64/boot/dts/rockchip/rk3576.dtsi
++++ b/arch/arm64/boot/dts/rockchip/rk3576.dtsi
+@@ -1262,6 +1262,6 @@
+ 		gpu: gpu@27800000 {
+ 			compatible = "rockchip,rk3576-mali", "arm,mali-bifrost";
+-			reg = <0x0 0x27800000 0x0 0x200000>;
++			reg = <0x0 0x27800000 0x0 0x20000>;
+ 			assigned-clocks = <&scmi_clk SCMI_CLK_GPU>;
+ 			assigned-clock-rates = <198000000>;
+ 			clocks = <&cru CLK_GPU>;
