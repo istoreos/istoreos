@@ -1,3 +1,4 @@
+From 7b1f833ffcf173143f49cee1f49a62c5bce00536 Mon Sep 17 00:00:00 2001
 From: Felix Fietkau <nbd@nbd.name>
 Date: Sat, 26 Apr 2025 21:10:40 +0200
 Subject: [PATCH] debloat: disable common USB quirks
@@ -37,7 +38,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
  #define pio_enabled(dev) io_type_enabled(dev, PCI_COMMAND_IO)
  
-@@ -1304,3 +1310,4 @@ static void quirk_usb_early_handoff(stru
+@@ -1308,3 +1314,4 @@ static void quirk_usb_early_handoff(stru
  }
  DECLARE_PCI_FIXUP_CLASS_FINAL(PCI_ANY_ID, PCI_ANY_ID,
  			PCI_CLASS_SERIAL_USB, 8, quirk_usb_early_handoff);

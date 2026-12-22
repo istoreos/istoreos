@@ -295,11 +295,13 @@ probe/assoc/auth requests via object subscribe.
  }
  
  
-@@ -407,6 +410,7 @@ void hostapd_handle_radio_measurement(st
+@@ -406,7 +409,8 @@ void hostapd_handle_radio_measurement(st
+ 		hostapd_handle_nei_report_req(hapd, buf, len);
  		break;
  	case WLAN_RRM_LINK_MEASUREMENT_REPORT:
- 		hostapd_handle_link_mesr_report(hapd, buf, len);
-+		hostapd_ubus_handle_link_measurement(hapd, buf, len);
+-		hostapd_handle_link_mesr_report(hapd, buf, len);
++		if (!hostapd_ubus_handle_link_measurement(hapd, buf, len))
++			hostapd_handle_link_mesr_report(hapd, buf, len);
  		break;
  	default:
  		wpa_printf(MSG_DEBUG, "RRM action %u is not supported",
@@ -321,7 +323,7 @@ probe/assoc/auth requests via object subscribe.
  		ap_free_sta(hapd, sta);
  		break;
  	}
-@@ -1590,17 +1592,30 @@ void ap_sta_set_authorized_event(struct
+@@ -1593,17 +1595,30 @@ void ap_sta_set_authorized_event(struct
  		os_snprintf(buf, sizeof(buf), MACSTR, MAC2STR(sta->addr));
  
  	if (authorized) {
@@ -352,7 +354,7 @@ probe/assoc/auth requests via object subscribe.
  
  #ifdef CONFIG_P2P
  		if (wpa_auth_get_ip_addr(sta->wpa_sm, ip_addr_buf) == 0) {
-@@ -1612,6 +1627,13 @@ void ap_sta_set_authorized_event(struct
+@@ -1615,6 +1630,13 @@ void ap_sta_set_authorized_event(struct
  		}
  #endif /* CONFIG_P2P */
  
@@ -366,7 +368,7 @@ probe/assoc/auth requests via object subscribe.
  		keyid = ap_sta_wpa_get_keyid(hapd, sta);
  		if (keyid) {
  			os_snprintf(keyid_buf, sizeof(keyid_buf),
-@@ -1636,17 +1658,19 @@ void ap_sta_set_authorized_event(struct
+@@ -1639,17 +1661,19 @@ void ap_sta_set_authorized_event(struct
  				    " vlanid=%u", sta->vlan_id);
  #endif /* CONFIG_NO_VLAN */
  

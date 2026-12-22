@@ -1,3 +1,4 @@
+From ad8b759fd17bd31fdb7a026f247fd6ec81b372d3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Rafa=C5=82=20Mi=C5=82ecki?= <rafal@milecki.pl>
 Date: Tue, 16 Feb 2021 00:06:35 +0100
 Subject: [PATCH] net: dsa: bcm_sf2: keep GPHY enabled on the BCM4908
@@ -15,7 +16,7 @@ Signed-off-by: Rafał Miłecki <rafal@milecki.pl>
 
 --- a/drivers/net/dsa/bcm_sf2.c
 +++ b/drivers/net/dsa/bcm_sf2.c
-@@ -1557,6 +1557,12 @@ static int bcm_sf2_sw_probe(struct platf
+@@ -1566,6 +1566,12 @@ static int bcm_sf2_sw_probe(struct platf
  		 priv->hw_params.core_rev >> 8, priv->hw_params.core_rev & 0xff,
  		 priv->irq0, priv->irq1);
  

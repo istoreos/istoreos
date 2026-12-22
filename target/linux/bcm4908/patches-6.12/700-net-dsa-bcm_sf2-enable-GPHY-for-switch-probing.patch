@@ -1,3 +1,4 @@
+From ad8b759fd17bd31fdb7a026f247fd6ec81b372d3 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Rafa=C5=82=20Mi=C5=82ecki?= <rafal@milecki.pl>
 Date: Mon, 15 Feb 2021 23:59:26 +0100
 Subject: [PATCH] net: dsa: bcm_sf2: enable GPHY for switch probing
@@ -29,7 +30,7 @@ Signed-off-by: Rafał Miłecki <rafal@milecki.pl>
 
 --- a/drivers/net/dsa/bcm_sf2.c
 +++ b/drivers/net/dsa/bcm_sf2.c
-@@ -1543,10 +1543,14 @@ static int bcm_sf2_sw_probe(struct platf
+@@ -1552,10 +1552,14 @@ static int bcm_sf2_sw_probe(struct platf
  	rev = reg_readl(priv, REG_PHY_REVISION);
  	priv->hw_params.gphy_rev = rev & PHY_REVISION_MASK;
  

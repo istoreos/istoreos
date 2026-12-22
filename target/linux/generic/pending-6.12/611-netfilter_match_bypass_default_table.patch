@@ -1,4 +1,6 @@
+From 19eaf1c5f78afb7133e9208dd4d94938c19b3d08 Mon Sep 17 00:00:00 2001
 From: Felix Fietkau <nbd@nbd.name>
+Date: Sat, 30 Jul 2011 15:39:52 +0000
 Subject: netfilter: match bypass default table
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
@@ -88,7 +90,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	/* Switch to alternate jumpstack if we're being invoked via TEE.
 @@ -298,7 +326,16 @@ ipt_do_table(void *priv,
  	if (static_key_false(&xt_tee_enabled))
- 		jumpstack += private->stacksize * __this_cpu_read(nf_skb_duplicated);
+ 		jumpstack += private->stacksize * current->in_nf_duplicate;
  
 -	e = get_entry(table_base, private->hook_entry[hook]);
 +	/* We handle fragments by dealing with the first fragment as

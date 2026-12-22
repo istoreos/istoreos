@@ -1,3 +1,4 @@
+From 17f07040e7808a0c9cba2afc0e0b22e5589da133 Mon Sep 17 00:00:00 2001
 From: Felix Fietkau <nbd@nbd.name>
 Date: Thu, 15 Aug 2024 21:15:13 +0200
 Subject: [PATCH] net: remove NETIF_F_GSO_FRAGLIST from NETIF_F_GSO_SOFTWARE
@@ -24,9 +25,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	dev->hw_features |= dev->features;
 --- a/drivers/net/loopback.c
 +++ b/drivers/net/loopback.c
-@@ -174,7 +174,7 @@ static void gen_lo_setup(struct net_devi
+@@ -180,7 +180,7 @@ static void gen_lo_setup(struct net_devi
  	dev->lltx		= true;
- 	dev->netns_local	= true;
+ 	dev->netns_immutable	= true;
  	netif_keep_dst(dev);
 -	dev->hw_features	= NETIF_F_GSO_SOFTWARE;
 +	dev->hw_features	= NETIF_F_GSO_SOFTWARE_ALL;
@@ -76,7 +77,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if ((ret & NETIF_F_GSO_ENCAP_ALL) && (ret & NETIF_F_CSUM_MASK))
 --- a/net/8021q/vlan_dev.c
 +++ b/net/8021q/vlan_dev.c
-@@ -523,7 +523,7 @@ static int vlan_dev_init(struct net_devi
+@@ -556,7 +556,7 @@ static int vlan_dev_init(struct net_devi
  		dev->state |= (1 << __LINK_STATE_NOCARRIER);
  
  	dev->hw_features = NETIF_F_HW_CSUM | NETIF_F_SG |
@@ -85,7 +86,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  			   NETIF_F_GSO_ENCAP_ALL |
  			   NETIF_F_HIGHDMA | NETIF_F_SCTP_CRC |
  			   NETIF_F_FCOE_CRC | NETIF_F_FSO;
-@@ -615,7 +615,7 @@ static netdev_features_t vlan_dev_fix_fe
+@@ -656,7 +656,7 @@ static netdev_features_t vlan_dev_fix_fe
  	if (lower_features & (NETIF_F_IP_CSUM|NETIF_F_IPV6_CSUM))
  		lower_features |= NETIF_F_HW_CSUM;
  	features = netdev_intersect_features(features, lower_features);
@@ -96,7 +97,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  }
 --- a/net/core/sock.c
 +++ b/net/core/sock.c
-@@ -2561,7 +2561,7 @@ void sk_setup_caps(struct sock *sk, stru
+@@ -2570,7 +2570,7 @@ void sk_setup_caps(struct sock *sk, stru
  		icsk->icsk_ack.dst_quick_ack = dst_metric(dst, RTAX_QUICKACK);
  	}
  	if (sk->sk_route_caps & NETIF_F_GSO)
@@ -107,7 +108,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  	if (sk_can_gso(sk)) {
 --- a/net/mac80211/ieee80211_i.h
 +++ b/net/mac80211/ieee80211_i.h
-@@ -2023,7 +2023,7 @@ void ieee80211_color_collision_detection
+@@ -2027,7 +2027,7 @@ void ieee80211_color_collision_detection
  /* interface handling */
  #define MAC80211_SUPPORTED_FEATURES_TX	(NETIF_F_IP_CSUM | NETIF_F_IPV6_CSUM | \
  					 NETIF_F_HW_CSUM | NETIF_F_SG | \
