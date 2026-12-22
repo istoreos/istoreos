@@ -1,6 +1,7 @@
 
 #include "rk3576-vpu.dtsi"
 #include "rk3576-npu.dtsi"
+#include "rk3576-gpu.dtsi"
 
 &otp {
 	test_version: test-version@7 {
