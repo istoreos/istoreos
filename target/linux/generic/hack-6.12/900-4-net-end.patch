@@ -1,6 +1,6 @@
 --- a/include/net/net_namespace.h
 +++ b/include/net/net_namespace.h
-@@ -176,9 +176,7 @@ struct net {
+@@ -177,9 +177,7 @@ struct net {
  #if IS_ENABLED(CONFIG_CAN)
  	struct netns_can	can;
  #endif
@@ -11,7 +11,7 @@
  #if IS_ENABLED(CONFIG_MCTP)
  	struct netns_mctp	mctp;
  #endif
-@@ -193,6 +191,11 @@ struct net {
+@@ -194,6 +192,11 @@ struct net {
  	/* Move to a better place when the config guard is removed. */
  	struct mutex		rtnl_mutex;
  #endif

@@ -63,7 +63,7 @@
  };
  
  /**
-@@ -2363,12 +2366,6 @@ struct net_device {
+@@ -2367,12 +2370,6 @@ struct net_device {
  #endif
  	u8			prio_tc_map[TC_BITMASK + 1];
  
@@ -76,7 +76,7 @@
  	struct phy_link_topology	*link_topo;
  	struct phy_device	*phydev;
  	struct sfp_bus		*sfp_bus;
-@@ -2415,6 +2412,13 @@ struct net_device {
+@@ -2424,6 +2421,13 @@ struct net_device {
  	/** @irq_moder: dim parameters used if IS_ENABLED(CONFIG_DIMLIB). */
  	struct dim_irq_moder	*irq_moder;
  

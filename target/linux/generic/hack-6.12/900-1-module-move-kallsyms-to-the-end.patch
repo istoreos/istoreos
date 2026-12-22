@@ -53,7 +53,7 @@ for better compatible
  #define MODULE_ARCH_INIT {}
 --- a/kernel/module/main.c
 +++ b/kernel/module/main.c
-@@ -1584,6 +1584,16 @@ static void __layout_sections(struct mod
+@@ -1616,6 +1616,16 @@ static void __layout_sections(struct mod
  			if (WARN_ON_ONCE(type == MOD_INVALID))
  				continue;
  
@@ -70,27 +70,27 @@ for better compatible
  			s->sh_entsize = module_get_offset_and_type(mod, type, s, i);
  			pr_debug("\t%s\n", sname);
  		}
-@@ -1897,11 +1907,19 @@ static int elf_validity_cache_copy(struc
- 		goto no_exec;
+@@ -1986,11 +1996,19 @@ static int elf_validity_cache_index_mod(
+ 		return -ENOEXEC;
  	}
  
 +#ifdef CONFIG_KALLSYMS
 +	if (shdr->sh_size > sizeof(struct module)) {
 +		pr_err("module %s: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time\n",
 +		       info->name ?: "(missing .modinfo section or name field)");
-+		goto no_exec;
++		return -ENOEXEC;
 +	}
 +#else
  	if (shdr->sh_size != sizeof(struct module)) {
  		pr_err("module %s: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time\n",
  		       info->name ?: "(missing .modinfo section or name field)");
- 		goto no_exec;
+ 		return -ENOEXEC;
  	}
 +#endif
  
  	info->index.mod = mod_idx;
  
-@@ -2294,11 +2312,19 @@ static int move_module(struct module *mo
+@@ -2494,11 +2512,19 @@ static int move_module(struct module *mo
  			 * end up copying over all modifications made to the
  			 * userspace copy of the entire struct module.
  			 */
@@ -110,7 +110,7 @@ for better compatible
  			memcpy(dest, (void *)shdr->sh_addr, shdr->sh_size);
  		}
  		/*
-@@ -2308,6 +2334,11 @@ static int move_module(struct module *mo
+@@ -2508,6 +2534,11 @@ static int move_module(struct module *mo
  		 * minted official memory area.
  		 */
  		shdr->sh_addr = (unsigned long)dest;
