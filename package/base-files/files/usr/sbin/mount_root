@@ -27,38 +27,39 @@ inlog() {
 
 validate_overlay_partition()
 {
+	local marker
 	log "- mount overlayfs -"
 
 	# Check device existence
-	[ ! -e "$OVERLAY_DEV" ] && \
-		log "overlay: $OVERLAY_DEV not found" && return 1
+	[ -e "$OVERLAY_DEV" ] || {
+		log "overlay: $OVERLAY_DEV not found"
+		return 1
+	}
 
-	[ -n "$FSTYPE" ] && return 0
-
-	# get filesystem
-	if dd if="$OVERLAY_DEV" bs=5 count=1 2>/dev/null | grep -qF RESET; then
+	# Only an explicit reset marker permits formatting.
+	marker="$(dd if="$OVERLAY_DEV" bs=8 count=1 2>/dev/null)" || return 1
+	if [ "$marker" = "RESET000" ]; then
 		FSTYPE=RESET
 		log "overlay: $OVERLAY_DEV marked as RESET, format later"
 		return 0
-	elif blkid -o device -t LABEL=$OVERLAY_LABEL "$OVERLAY_DEV" >/dev/null; then
-		FSTYPE=`blkid -o value -s TYPE $OVERLAY_DEV`
-	else
-		FSTYPE=RESET
-		log "overlay: $OVERLAY_DEV not labeled, format later"
-		return 0
 	fi
 
-	if [ -z "$FSTYPE" ]; then
-		log "overlay: no valid filesystem"
-	else
-		log "overlay: filesystem $FSTYPE found"
+	if ! blkid -o device -t LABEL=$OVERLAY_LABEL "$OVERLAY_DEV" >/dev/null; then
+		log "overlay: cannot verify label on $OVERLAY_DEV"
+		return 1
 	fi
+	if ! FSTYPE="$(blkid -o value -s TYPE "$OVERLAY_DEV")" || [ "$FSTYPE" != "$OVERLAY_FS" ]; then
+		log "overlay: no valid $OVERLAY_FS filesystem on $OVERLAY_DEV"
+		return 1
+	fi
+	log "overlay: filesystem $FSTYPE found"
 }
 
 format_overlay_partition()
 {
 	local RET
 	[ "$FSTYPE" = "$OVERLAY_FS" ] && return 0
+	[ "$FSTYPE" = RESET ] || return 1
 
 	log "overlay: try to format $OVERLAY_DEV as $OVERLAY_FS partition"
 
