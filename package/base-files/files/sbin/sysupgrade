@@ -334,6 +334,13 @@ create_backup_archive() {
 	return "$err"
 }
 
+validate_config_archive() {
+	gzip -t < "$1" && tar tzf - < "$1" >/dev/null || {
+		echo "Invalid config file. Please use only .tar.gz files" >&2
+		return 1
+	}
+}
+
 if [ $CONF_BACKUP_LIST -eq 1 ]; then
 	run_hooks "$CONFFILES" $sysupgrade_init_conffiles
 	[ "$SAVE_INSTALLED_PKGS" -eq 1 ] && echo ${INSTALLED_PACKAGES} >> "$CONFFILES"
@@ -407,15 +414,17 @@ json_get_var forceable "forceable"
 }
 
 if [ -n "$CONF_IMAGE" ]; then
-	case "$(get_magic_word "$CONF_IMAGE" cat)" in
-		# .gz files
-		1f8b) ;;
-		*)
-			echo "Invalid config file. Please use only .tar.gz files" >&2
+	if [ $TEST -eq 1 ]; then
+		validate_config_archive "$CONF_IMAGE" || exit 1
+	else
+		conf_tmp="$(mktemp "$CONF_TAR.XXXXXX")" || exit 1
+		get_image "$CONF_IMAGE" cat > "$conf_tmp" &&
+			validate_config_archive "$conf_tmp" &&
+			mv -fT "$conf_tmp" "$CONF_TAR" || {
+			rm -f "$conf_tmp"
 			exit 1
-		;;
-	esac
-	get_image "$CONF_IMAGE" "cat" > "$CONF_TAR"
+		}
+	fi
 	export SAVE_CONFIG=1
 elif ask_bool $SAVE_CONFIG "Keep config files over reflash"; then
 	[ $TEST -eq 1 ] || create_backup_archive "$CONF_TAR" || exit
