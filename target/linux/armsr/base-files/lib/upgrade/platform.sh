@@ -17,7 +17,7 @@ platform_check_image() {
 	get_partitions "/dev/$diskdev" bootdisk
 
 	v "Extract boot sector from the image"
-	get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b
+	get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b || return 1
 
 	get_partitions /tmp/image.bs image
 
@@ -42,6 +42,7 @@ platform_do_upgrade_efi_system_partition() {
 	local target_partdev=$2
 	local image_efisp_start=$3
 	local image_efisp_size=$4
+	local ret=0
 
 	v "Updating ESP on ${target_partdev}"
 	NEW_ESP_DIR="/mnt/new_esp_loop"
@@ -50,25 +51,33 @@ platform_do_upgrade_efi_system_partition() {
 	mkdir "${CUR_ESP_DIR}"
 
 	get_image_dd "$image_file" of="/tmp/new_efi_sys_part.img" \
-		skip="$image_efisp_start" count="$image_efisp_size"
+		skip="$image_efisp_start" count="$image_efisp_size" || return 1
 
-	mount -t vfat -o loop -o ro /tmp/new_efi_sys_part.img "${NEW_ESP_DIR}"
+	mount -t vfat -o loop -o ro /tmp/new_efi_sys_part.img "${NEW_ESP_DIR}" || return 1
 	if [ ! -d "${NEW_ESP_DIR}/efi/boot" ]; then
 		v "ERROR: Image does not contain EFI boot files (/efi/boot)"
+		umount "${NEW_ESP_DIR}"
 		return 1
 	fi
 
-	mount -t vfat "/dev/$partdev" "${CUR_ESP_DIR}"
+	mount -t vfat "/dev/$partdev" "${CUR_ESP_DIR}" || {
+		umount "${NEW_ESP_DIR}"
+		return 1
+	}
 
 	for d in $(find "${NEW_ESP_DIR}/efi/" -mindepth 1 -maxdepth 1 -type d); do
 		v "Copying ${d}"
 		newdir_bname=$(basename "${d}")
-		rm -rf "${CUR_ESP_DIR}/efi/${newdir_bname}"
-		cp -r "${d}" "${CUR_ESP_DIR}/efi"
+		if ! rm -rf "${CUR_ESP_DIR}/efi/${newdir_bname}" ||
+		   ! cp -r "${d}" "${CUR_ESP_DIR}/efi"; then
+			ret=1
+			break
+		fi
 	done
 
-	umount "${NEW_ESP_DIR}"
-	umount "${CUR_ESP_DIR}"
+	umount "${NEW_ESP_DIR}" || ret=1
+	umount "${CUR_ESP_DIR}" || ret=1
+	return $ret
 }
 
 platform_do_upgrade() {
@@ -86,7 +95,7 @@ platform_do_upgrade() {
 		[ -n "$UPGRADE_BACKUP" ] || get_partitions "/dev/$diskdev" bootdisk
 
 		v "Extract boot sector from the image"
-		get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b
+		get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b || return 1
 
 		get_partitions /tmp/image.bs image
 		if [ -n "$UPGRADE_BACKUP" ]; then
@@ -109,7 +118,7 @@ platform_do_upgrade() {
 		# that are added after will have minor numbers offset
 		partx -d - "/dev/$diskdev"
 
-		get_image_dd "$1" of="/dev/$diskdev" bs=4096 conv=fsync
+		get_image_dd "$1" of="/dev/$diskdev" bs=4096 conv=fsync || return 1
 
 		# Separate removal and addtion is necessary; otherwise, partition 1
 		# will be missing if it overlaps with the old partition 2
@@ -130,11 +139,11 @@ platform_do_upgrade() {
 				platform_do_upgrade_efi_system_partition \
 					$1 $partdev $start $size || return 1
 			elif [ "$part" -eq 3 ]; then
-				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null
+				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null || return 1
 			else
 				v "Normal partition, doing DD"
 				get_image_dd "$1" of="/dev/$partdev" ibs=512 obs=1M skip="$start" \
-					count="$size" conv=fsync
+					count="$size" conv=fsync || return 1
 			fi
 		else
 			v "Unable to find partition $part device, skipped."
