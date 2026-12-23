@@ -1,0 +1,80 @@
+From 42de320fe806a79facc9ae70fac83525edb803f5 Mon Sep 17 00:00:00 2001
+From: Liangbin Lian <jjm2473@gmail.com>
+Date: Wed, 23 Dec 2026 19:36:27 +0800
+Subject: [PATCH 6/6] fix build on 6.12.122
+
+---
+ drivers/gpu/drm/xe/xe_dep_scheduler.c | 4 ++--
+ drivers/gpu/drm/xe/xe_execlist.c      | 4 ++--
+ drivers/gpu/drm/xe/xe_gpu_scheduler.c | 4 ++--
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/gpu/drm/xe/xe_dep_scheduler.c b/drivers/gpu/drm/xe/xe_dep_scheduler.c
+index 9ff7c17..d9bf20d 100644
+--- a/drivers/gpu/drm/xe/xe_dep_scheduler.c
++++ b/drivers/gpu/drm/xe/xe_dep_scheduler.c
+@@ -75,7 +75,7 @@ xe_dep_scheduler_create(struct xe_device *xe,
+ {
+ 	struct xe_dep_scheduler *dep_scheduler;
+ 	struct drm_gpu_scheduler *sched;
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	const struct drm_sched_init_args args = {
+ 		.ops = &sched_ops,
+ 		.submit_wq = submit_wq,
+@@ -92,7 +92,7 @@ xe_dep_scheduler_create(struct xe_device *xe,
+ 	if (!dep_scheduler)
+ 		return ERR_PTR(-ENOMEM);
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	err = drm_sched_init(&dep_scheduler->sched, &args);
+ #else
+ 	err = drm_sched_init(&dep_scheduler->sched, &sched_ops, submit_wq, 1, job_limit,
+diff --git a/drivers/gpu/drm/xe/xe_execlist.c b/drivers/gpu/drm/xe/xe_execlist.c
+index da18fb6..3520b19 100644
+--- a/drivers/gpu/drm/xe/xe_execlist.c
++++ b/drivers/gpu/drm/xe/xe_execlist.c
+@@ -336,7 +336,7 @@ static const struct drm_sched_backend_ops drm_sched_ops = {
+ static int execlist_exec_queue_init(struct xe_exec_queue *q)
+ {
+ 	struct drm_gpu_scheduler *sched;
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	const struct drm_sched_init_args args = {
+ 		.ops = &drm_sched_ops,
+ 		.num_rqs = 1,
+@@ -361,7 +361,7 @@ static int execlist_exec_queue_init(struct xe_exec_queue *q)
+ 
+ 	exl->q = q;
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	err = drm_sched_init(&exl->sched, &args);
+ #else
+ 	err = drm_sched_init(&exl->sched, &drm_sched_ops, NULL, 1,
+diff --git a/drivers/gpu/drm/xe/xe_gpu_scheduler.c b/drivers/gpu/drm/xe/xe_gpu_scheduler.c
+index 53073e1..2508053 100644
+--- a/drivers/gpu/drm/xe/xe_gpu_scheduler.c
++++ b/drivers/gpu/drm/xe/xe_gpu_scheduler.c
+@@ -63,7 +63,7 @@ int xe_sched_init(struct xe_gpu_scheduler *sched,
+ 		  atomic_t *score, const char *name,
+ 		  struct device *dev)
+ {
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	const struct drm_sched_init_args args = {
+ 		.ops = ops,
+ 		.submit_wq = submit_wq,
+@@ -82,7 +82,7 @@ int xe_sched_init(struct xe_gpu_scheduler *sched,
+ 	INIT_LIST_HEAD(&sched->msgs);
+ 	INIT_WORK(&sched->work_process_msg, xe_sched_process_msg_work);
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0) || LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 114)
+ 	return drm_sched_init(&sched->base, &args);
+ #else
+ 	return drm_sched_init(&sched->base, ops, submit_wq, 1, hw_submission,
+-- 
+2.54.0
+
