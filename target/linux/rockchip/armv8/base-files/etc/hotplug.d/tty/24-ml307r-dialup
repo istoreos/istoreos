@@ -1,12 +1,14 @@
 #!/bin/sh
 # Copyright (C) 2026 jjm2473@gmail.com
 
-[[ "$ACTION" = bind ]] || exit
-[[ "$PRODUCT" = "2ecc/3012/*" ]] || exit
+[[ "$ACTION" = add ]] || exit
+[[ -e /sys${DEVPATH}/device/../../uevent ]] || exit 0
+
+[[ $(grep -e '^DRIVER=usb' -e '^PRODUCT=2ecc/3012/' /sys${DEVPATH}/device/../../uevent | wc -l) -eq 2 ]] || exit 0
 
 TTYNAME=
-if [[ $(cat "/sys${DEVPATH}/bInterfaceNumber") = "02" ]]; then
-	TTYNAME=$(cat /sys${DEVPATH}/tty*/tty/tty*/uevent | grep '^DEVNAME=' | head -1 | cut -d= -f2)
+if [[ $(cat "/sys${DEVPATH}/device/../bInterfaceNumber") = "02" ]]; then
+	TTYNAME=$DEVNAME
 fi
 
 LOG=/tmp/log/ml307r-at-$TTYNAME.log
@@ -60,6 +62,7 @@ clean_and_exit() {
 if [[ -n "$TTYNAME" && -e "/dev/$TTYNAME" ]]; then
 	# rename /dev/$TTYNAME to avoid conflict with other process
 	TTYNAMEEX="tmp-ml307r-$TTYNAME"
+	logger -t "ml307r" "rename /dev/$TTYNAME to /dev/$TTYNAMEEX"
 	while [ -e "/dev/$TTYNAME" ]; do
 		rm -f "/dev/$TTYNAMEEX"
 		mv "/dev/$TTYNAME" "/dev/$TTYNAMEEX"
@@ -74,6 +77,7 @@ if [[ -n "$TTYNAME" && -e "/dev/$TTYNAME" ]]; then
 		logger -t "ml307r" "send AT+MDIALUP=1,1 to $TTYNAME"
 		send_cmd "/dev/$TTYNAMEEX" 'AT+MDIALUP=1,1'
 		sleep 5
+		logger -t "ml307r" "rename /dev/$TTYNAMEEX to /dev/$TTYNAME"
 		mv "/dev/$TTYNAMEEX" "/dev/$TTYNAME"
 	else
 		logger -t "ml307r" "set auto dialup to $TTYNAME"
