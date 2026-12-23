@@ -20,7 +20,7 @@ Signed-off-by: Elaine Zhang <zhangqing@rock-chips.com>
  };
  
  struct rockchip_pmu {
-@@ -683,6 +684,7 @@ static int rockchip_pd_power(struct rockchip_pm_domain *pd, bool power_on)
+@@ -683,6 +684,7 @@ static int rockchip_pd_power(struct rock
  
  		if (!power_on) {
  			rockchip_pmu_save_qos(pd);
@@ -28,7 +28,7 @@ Signed-off-by: Elaine Zhang <zhangqing@rock-chips.com>
  
  			/* if powering down, idle request to NIU first */
  			rockchip_pmu_set_idle_request(pd, true);
-@@ -694,7 +696,8 @@ static int rockchip_pd_power(struct rockchip_pm_domain *pd, bool power_on)
+@@ -694,7 +696,8 @@ static int rockchip_pd_power(struct rock
  			/* if powering up, leave idle mode */
  			rockchip_pmu_set_idle_request(pd, false);
  

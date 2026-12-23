@@ -26,7 +26,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  
  #include "iommu-pages.h"
  
-@@ -88,7 +89,8 @@ struct rk_iommu_domain {
+@@ -90,7 +91,8 @@ struct rk_iommu_domain {
  	dma_addr_t dt_dma;
  	spinlock_t iommus_lock; /* lock for iommus list */
  	spinlock_t dt_lock; /* lock for modifying page directory table */
@@ -36,7 +36,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	struct iommu_domain domain;
  };
  
-@@ -116,6 +118,7 @@ struct rk_iommu {
+@@ -118,6 +120,7 @@ struct rk_iommu {
  	struct iommu_device iommu;
  	struct list_head node; /* entry in rk_iommu_domain.iommus */
  	struct iommu_domain *domain; /* domain to which iommu is attached */
@@ -44,7 +44,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	bool iommu_enabled;
  };
  
-@@ -658,6 +661,10 @@ static phys_addr_t rk_iommu_iova_to_phys
+@@ -673,6 +676,10 @@ static phys_addr_t rk_iommu_iova_to_phys
  	u32 dte, pte;
  	u32 *page_table;
  
@@ -55,7 +55,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	spin_lock_irqsave(&rk_domain->dt_lock, flags);
  
  	dte = rk_domain->dt[rk_iova_dte_index(iova)];
-@@ -830,6 +837,10 @@ static int rk_iommu_map(struct iommu_dom
+@@ -845,6 +852,10 @@ static int rk_iommu_map(struct iommu_dom
  	u32 dte_index, pte_index;
  	int ret;
  
@@ -66,7 +66,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	spin_lock_irqsave(&rk_domain->dt_lock, flags);
  
  	/*
-@@ -871,6 +882,10 @@ static size_t rk_iommu_unmap(struct iomm
+@@ -886,6 +897,10 @@ static size_t rk_iommu_unmap(struct iomm
  	u32 *pte_addr;
  	size_t unmap_size;
  
@@ -77,7 +77,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	spin_lock_irqsave(&rk_domain->dt_lock, flags);
  
  	/*
-@@ -929,11 +944,18 @@ static void rk_iommu_disable(struct rk_i
+@@ -944,11 +959,18 @@ static void rk_iommu_disable(struct rk_i
  int rockchip_iommu_disable(struct device *dev)
  {
  	struct rk_iommu *iommu;
@@ -96,7 +96,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	rk_iommu_disable(iommu);
  
  	return 0;
-@@ -982,11 +1004,18 @@ out_disable_clocks:
+@@ -1003,11 +1025,18 @@ out_disable_clocks:
  int rockchip_iommu_enable(struct device *dev)
  {
  	struct rk_iommu *iommu;
@@ -115,7 +115,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	return rk_iommu_enable(iommu);
  }
  EXPORT_SYMBOL(rockchip_iommu_enable);
-@@ -1086,6 +1115,20 @@ static int rk_iommu_attach_device(struct
+@@ -1107,6 +1136,20 @@ static int rk_iommu_attach_device(struct
  	if (!iommu)
  		return 0;
  
@@ -136,7 +136,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	dev_dbg(dev, "Attaching to iommu domain\n");
  
  	/* iommu already attached */
-@@ -1165,6 +1208,9 @@ static void rk_iommu_domain_free(struct
+@@ -1186,6 +1229,9 @@ static void rk_iommu_domain_free(struct
  	struct rk_iommu_domain *rk_domain = to_rk_domain(domain);
  	int i;
  
@@ -146,7 +146,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	WARN_ON(!list_empty(&rk_domain->iommus));
  
  	for (i = 0; i < NUM_DT_ENTRIES; i++) {
-@@ -1268,6 +1314,7 @@ static const struct iommu_ops rk_iommu_o
+@@ -1289,6 +1335,7 @@ static const struct iommu_ops rk_iommu_o
  	.device_group = generic_single_device_group,
  	.pgsize_bitmap = RK_IOMMU_PGSIZE_BITMAP,
  	.of_xlate = rk_iommu_of_xlate,
@@ -154,7 +154,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	.default_domain_ops = &(const struct iommu_domain_ops) {
  		.attach_dev	= rk_iommu_attach_device,
  		.map_pages	= rk_iommu_map,
-@@ -1307,6 +1354,11 @@ static int rk_iommu_probe(struct platfor
+@@ -1328,6 +1375,11 @@ static int rk_iommu_probe(struct platfor
  	if (WARN_ON(rk_ops != ops))
  		return -EINVAL;
  
@@ -166,7 +166,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	iommu->bases = devm_kcalloc(dev, num_res, sizeof(*iommu->bases),
  				    GFP_KERNEL);
  	if (!iommu->bases)
-@@ -1355,6 +1407,7 @@ static int rk_iommu_probe(struct platfor
+@@ -1376,6 +1428,7 @@ static int rk_iommu_probe(struct platfor
  	if (err)
  		return err;
  
@@ -174,7 +174,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	err = iommu_device_sysfs_add(&iommu->iommu, dev, NULL, dev_name(dev));
  	if (err)
  		goto err_unprepare_clocks;
-@@ -1371,6 +1424,9 @@ static int rk_iommu_probe(struct platfor
+@@ -1392,6 +1445,9 @@ static int rk_iommu_probe(struct platfor
  	if (!dma_dev)
  		dma_dev = &pdev->dev;
  
@@ -184,7 +184,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	pm_runtime_enable(dev);
  
  	for (i = 0; i < iommu->num_irq; i++) {
-@@ -1387,6 +1443,13 @@ static int rk_iommu_probe(struct platfor
+@@ -1408,6 +1464,13 @@ static int rk_iommu_probe(struct platfor
  			goto err_pm_disable;
  	}
  
@@ -198,7 +198,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	dma_set_mask_and_coherent(dev, rk_ops->dma_bit_mask);
  
  	return 0;
-@@ -1403,6 +1466,13 @@ static void rk_iommu_shutdown(struct pla
+@@ -1424,6 +1487,13 @@ static void rk_iommu_shutdown(struct pla
  {
  	struct rk_iommu *iommu = platform_get_drvdata(pdev);
  	int i;
@@ -212,7 +212,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  
  	for (i = 0; i < iommu->num_irq; i++) {
  		int irq = platform_get_irq(pdev, i);
-@@ -1416,10 +1486,15 @@ static void rk_iommu_shutdown(struct pla
+@@ -1437,10 +1507,15 @@ static void rk_iommu_shutdown(struct pla
  static int __maybe_unused rk_iommu_suspend(struct device *dev)
  {
  	struct rk_iommu *iommu = dev_get_drvdata(dev);
@@ -228,7 +228,7 @@ Signed-off-by: Simon Xue <xxm@rock-chips.com>
  	rk_iommu_disable(iommu);
  	return 0;
  }
-@@ -1427,10 +1502,15 @@ static int __maybe_unused rk_iommu_suspe
+@@ -1448,10 +1523,15 @@ static int __maybe_unused rk_iommu_suspe
  static int __maybe_unused rk_iommu_resume(struct device *dev)
  {
  	struct rk_iommu *iommu = dev_get_drvdata(dev);

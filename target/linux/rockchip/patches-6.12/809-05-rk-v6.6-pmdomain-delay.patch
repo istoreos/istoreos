@@ -17,7 +17,7 @@ Subject: [PATCH] pmdomain: rockchip: Add delay support
  };
  
  struct rockchip_pmu_info {
-@@ -696,6 +697,8 @@ static int rockchip_pd_power(struct rockchip_pm_domain *pd, bool power_on)
+@@ -696,6 +697,8 @@ static int rockchip_pd_power(struct rock
  			/* if powering up, leave idle mode */
  			rockchip_pmu_set_idle_request(pd, false);
  

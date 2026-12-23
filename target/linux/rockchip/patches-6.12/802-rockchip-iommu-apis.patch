@@ -19,7 +19,7 @@ Subject: [PATCH] rockchip-iommu: export APIs
  
  #include "iommu-pages.h"
  
-@@ -115,6 +116,7 @@ struct rk_iommu {
+@@ -117,6 +118,7 @@ struct rk_iommu {
  	struct iommu_device iommu;
  	struct list_head node; /* entry in rk_iommu_domain.iommus */
  	struct iommu_domain *domain; /* domain to which iommu is attached */
@@ -27,7 +27,7 @@ Subject: [PATCH] rockchip-iommu: export APIs
  };
  
  struct rk_iommudata {
-@@ -920,7 +922,23 @@ static void rk_iommu_disable(struct rk_i
+@@ -935,7 +937,23 @@ static void rk_iommu_disable(struct rk_i
  	}
  	rk_iommu_disable_stall(iommu);
  	clk_bulk_disable(iommu->num_clocks, iommu->clocks);
@@ -51,7 +51,7 @@ Subject: [PATCH] rockchip-iommu: export APIs
  
  /* Must be called with iommu powered on and attached */
  static int rk_iommu_enable(struct rk_iommu *iommu)
-@@ -954,8 +972,58 @@ out_disable_stall:
+@@ -975,8 +993,58 @@ out_disable_stall:
  	rk_iommu_disable_stall(iommu);
  out_disable_clocks:
  	clk_bulk_disable(iommu->num_clocks, iommu->clocks);
@@ -110,7 +110,7 @@ Subject: [PATCH] rockchip-iommu: export APIs
  
  static int rk_iommu_identity_attach(struct iommu_domain *identity_domain,
  				    struct device *dev)
-@@ -1161,6 +1229,37 @@ static int rk_iommu_of_xlate(struct devi
+@@ -1182,6 +1250,37 @@ static int rk_iommu_of_xlate(struct devi
  	return 0;
  }
  

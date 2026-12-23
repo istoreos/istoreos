@@ -90,7 +90,7 @@ mainly for fixing crash on `nputop` power up:
 
 --- a/drivers/pmdomain/rockchip/pm-domains.c
 +++ b/drivers/pmdomain/rockchip/pm-domains.c
-@@ -165,7 +165,7 @@ static void rockchip_pmu_unlock(struct rockchip_pm_domain *pd)
+@@ -165,7 +165,7 @@ static void rockchip_pmu_unlock(struct r
  	.active_wakeup = wakeup,			\
  }
  
@@ -99,7 +99,7 @@ mainly for fixing crash on `nputop` power up:
  {							\
  	.name = _name,					\
  	.pwr_offset = p_offset,				\
-@@ -181,6 +181,7 @@ static void rockchip_pmu_unlock(struct rockchip_pm_domain *pd)
+@@ -181,6 +181,7 @@ static void rockchip_pmu_unlock(struct r
  	.idle_mask = (idle),				\
  	.clk_ungate_mask = (g_mask),			\
  	.ack_mask = (ack),				\
@@ -107,7 +107,7 @@ mainly for fixing crash on `nputop` power up:
  	.active_wakeup = wakeup,			\
  }
  
-@@ -218,8 +219,8 @@ static void rockchip_pmu_unlock(struct rockchip_pm_domain *pd)
+@@ -218,8 +219,8 @@ static void rockchip_pmu_unlock(struct r
  #define DOMAIN_RK3568(name, pwr, req, wakeup)		\
  	DOMAIN_M(name, pwr, pwr, req, req, req, wakeup)
  
@@ -118,7 +118,7 @@ mainly for fixing crash on `nputop` power up:
  
  /*
   * Dynamic Memory Controller may need to coordinate with us -- see
-@@ -1311,25 +1312,25 @@ static const struct rockchip_domain_info rk3568_pm_domains[] = {
+@@ -1325,25 +1326,25 @@ static const struct rockchip_domain_info
  };
  
  static const struct rockchip_domain_info rk3576_pm_domains[] = {
