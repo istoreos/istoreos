@@ -22,7 +22,7 @@ platform_check_image() {
 	get_partitions "/dev/$diskdev" bootdisk
 
 	#extract the boot sector from the image
-	get_image "$@" | dd of=/tmp/image.bs count=1 bs=512b 2>/dev/null
+	get_image_dd "$1" of=/tmp/image.bs count=1 bs=512b 2>/dev/null || return 1
 
 	get_partitions /tmp/image.bs image
 
@@ -54,7 +54,7 @@ platform_do_upgrade() {
 		[ -n "$UPGRADE_BACKUP" ] || get_partitions "/dev/$diskdev" bootdisk
 
 		#extract the boot sector from the image
-		get_image "$@" | dd of=/tmp/image.bs count=1 bs=512b
+		get_image_dd "$1" of=/tmp/image.bs count=1 bs=512b || return 1
 
 		get_partitions /tmp/image.bs image
 
@@ -75,7 +75,7 @@ platform_do_upgrade() {
 			/usr/bin/umount -R -d -l /overlay 2>/dev/null || /bin/umount -l /overlay
 		}
 
-		get_image "$@" | dd of="/dev/$diskdev" bs=2M conv=fsync
+		get_image_dd "$1" of="/dev/$diskdev" bs=2M conv=fsync || return 1
 
 		# Separate removal and addtion is necessary; otherwise, partition 1
 		# will be missing if it overlaps with the old partition 2
@@ -94,9 +94,9 @@ platform_do_upgrade() {
 		if export_partdevice partdev $part; then
 			echo "Writing image to /dev/$partdev..."
 			if [ "$part" -eq 3 ]; then
-				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null
+				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null || return 1
 			else
-				get_image "$@" | dd of="/dev/$partdev" ibs="512" obs=1M skip="$start" count="$size" conv=fsync
+				get_image_dd "$1" of="/dev/$partdev" ibs="512" obs=1M skip="$start" count="$size" conv=fsync || return 1
 			fi
 		else
 			echo "Unable to find partition $part device, skipped."
@@ -105,7 +105,7 @@ platform_do_upgrade() {
 
 	#copy partition uuid
 	echo "Writing new UUID to /dev/$diskdev..."
-	get_image "$@" | dd of="/dev/$diskdev" bs=1 skip=440 count=4 seek=440 conv=fsync
+	get_image_dd "$1" of="/dev/$diskdev" bs=1 skip=440 count=4 seek=440 conv=fsync
 }
 
 bcm27xx_set_root_part() {
