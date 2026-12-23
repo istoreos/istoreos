@@ -39,7 +39,7 @@ platform_check_image() {
 	get_partitions "/dev/$diskdev" bootdisk
 
 	v "Extract boot sector from the image"
-	get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b
+	get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b || return 1
 
 	get_partitions /tmp/image.bs image
 
@@ -68,12 +68,12 @@ platform_pre_upgrade() {
 }
 
 platform_do_bootloader_upgrade() {
-	local bootpart parttable=msdos
+	local bootpart parttable=msdos ret=0
 	local diskdev="$1"
 
 	if export_partdevice bootpart 1; then
 		mkdir -p /tmp/boot
-		mount -o rw,noatime "/dev/$bootpart" /tmp/boot
+		mount -o rw,noatime "/dev/$bootpart" /tmp/boot || return 1
 		echo "(hd0) /dev/$diskdev" > /tmp/device.map
 		part_magic_efi "/dev/$diskdev" && parttable=gpt
 
@@ -84,9 +84,10 @@ platform_do_bootloader_upgrade() {
 			-m "/tmp/device.map" \
 			-d "/tmp/boot/boot/grub" \
 			-r "hd0,${parttable}1" \
-			"/dev/$diskdev"
+			"/dev/$diskdev" || ret=1
 
-		umount /tmp/boot
+		umount /tmp/boot || return 1
+		return $ret
 	fi
 }
 
@@ -104,7 +105,7 @@ platform_do_upgrade() {
 		[ -n "$UPGRADE_BACKUP" ] || get_partitions "/dev/$diskdev" bootdisk
 
 		v "Extract boot sector from the image"
-		get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b
+		get_image_dd "$1" of=/tmp/image.bs count=63 bs=512b || return 1
 
 		get_partitions /tmp/image.bs image
 
@@ -125,7 +126,7 @@ platform_do_upgrade() {
 			/usr/bin/umount -R -d -l /overlay 2>/dev/null || /bin/umount -l /overlay
 		}
 
-		get_image_dd "$1" of="/dev/$diskdev" bs=4096 conv=fsync
+		get_image_dd "$1" of="/dev/$diskdev" bs=4096 conv=fsync || return 1
 
 		# Separate removal and addtion is necessary; otherwise, partition 1
 		# will be missing if it overlaps with the old partition 2
@@ -144,9 +145,9 @@ platform_do_upgrade() {
 		if export_partdevice partdev $part; then
 			v "Writing image to /dev/$partdev..."
 			if [ "$part" -eq 3 ]; then
-				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null
+				echo "RESET000" | dd of="/dev/$partdev" bs=512 count=1 conv=sync,fsync 2>/dev/null || return 1
 			else
-				get_image_dd "$1" of="/dev/$partdev" ibs=512 obs=1M skip="$start" count="$size" conv=fsync
+				get_image_dd "$1" of="/dev/$partdev" ibs=512 obs=1M skip="$start" count="$size" conv=fsync || return 1
 			fi
 		else
 			v "Unable to find partition $part device, skipped."
@@ -154,9 +155,9 @@ platform_do_upgrade() {
 	done < /tmp/partmap.image
 
 	v "Writing new UUID to /dev/$diskdev..."
-	get_image_dd "$1" of="/dev/$diskdev" bs=1 skip=440 count=4 seek=440 conv=fsync
+	get_image_dd "$1" of="/dev/$diskdev" bs=1 skip=440 count=4 seek=440 conv=fsync || return 1
 
-	platform_do_bootloader_upgrade "$diskdev"
+	platform_do_bootloader_upgrade "$diskdev" || return 1
 	local parttype=ext4
 	part_magic_efi "/dev/$diskdev" || return 0
 
