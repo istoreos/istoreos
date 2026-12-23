@@ -33,21 +33,37 @@ compose_rootfs_mount_options() {
 	echo $mount_options
 }
 
+restore_config() {
+	local archive="$1" failed="$1.failed"
+
+	[ -f "$archive" ] || return 0
+	if tar "$2" "$archive"; then
+		touch "/tmp/${archive##*/}.restored"
+	else
+		echo "Failed to restore $archive" >&2
+		[ ! -e "$failed" ] || failed="$(mktemp "$failed.XXXXXX")" || return 1
+		mv "$archive" "$failed"
+		return 1
+	fi
+}
+
 do_mount_root() {
+	local err=0
+
 	mount_root start "$(compose_rootfs_mount_options)"
 	boot_run_hook preinit_mount_root
 	[ -f /sysupgrade.tgz -o -f /tmp/sysupgrade.tar ] && {
 		echo "- config restore -"
 		cp /etc/passwd /etc/group /etc/shadow /tmp
 		cd /
-		[ -f /sysupgrade.tgz ] && tar xzf /sysupgrade.tgz
-		[ -f /tmp/sysupgrade.tar ] && tar xf /tmp/sysupgrade.tar
+		restore_config /sysupgrade.tgz xzf || err=1
+		restore_config /tmp/sysupgrade.tar xf || err=1
 		missing_lines /tmp/passwd /etc/passwd >> /etc/passwd
 		missing_lines /tmp/group /etc/group >> /etc/group
 		missing_lines /tmp/shadow /etc/shadow >> /etc/shadow
 		rm /tmp/passwd /tmp/group /tmp/shadow
 		# Prevent configuration corruption on a power loss
-		sync
+		sync && return "$err"
 	}
 }
 

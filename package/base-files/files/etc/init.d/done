@@ -3,9 +3,13 @@
 
 START=95
 boot() {
+	local archive marker
+
 	mount_root done
-	rm -f /sysupgrade.tgz && sync
-	rm -f /tmp/sysupgrade.tar && sync
+	for archive in /sysupgrade.tgz /tmp/sysupgrade.tar; do
+		marker="/tmp/${archive##*/}.restored"
+		[ -f "$marker" ] && rm -f "$archive" "$marker" && sync
+	done
 
 	# process user commands
 	[ -f /etc/rc.local ] && {
