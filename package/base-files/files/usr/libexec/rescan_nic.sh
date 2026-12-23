@@ -32,9 +32,32 @@ else
     [ -n "$lan_interface" ] && ucidef_set_interface_lan "$lan_interface"
 fi
 
-board_config_flush
+# Keep the old files and pending UCI edits until the new network is committed.
+backup=$(mktemp -d /etc/.rescan_nic.XXXXXX) || exit 1
+trap 'rm -rf "$backup"' EXIT
+[ ! -e "$CFG" ] || cp -p "$CFG" "$backup/board" || exit 1
+[ ! -e /etc/config/network ] || cp -p /etc/config/network "$backup/network" || exit 1
+[ ! -e /tmp/.uci/network ] || cp -p /tmp/.uci/network "$backup/delta" || exit 1
 
-[ -s $CFG ] || {
+restore_file() {
+    if [ -e "$backup/$1" ]; then
+        mv -f "$backup/$1" "$2"
+    else
+        rm -f "$2"
+    fi
+}
+
+trap '
+    restore_file board "$CFG"
+    restore_file network /etc/config/network
+    restore_file delta /tmp/.uci/network
+    rmdir "$backup"
+' EXIT
+trap 'exit 1' HUP INT TERM
+
+board_config_flush || exit 1
+
+[ -s "$CFG" ] || {
     echo "Board config file $CFG is empty!" >&2
     exit 1
 }
@@ -42,17 +65,22 @@ board_config_flush
 dhcp_default_duid=$(uci -q get network.globals.dhcp_default_duid)
 ula_prefix=$(uci -q get network.globals.ula_prefix)
 
-rm -f /etc/config/network
+rm -f /etc/config/network || exit 1
 
 /bin/config_generate >/dev/null || exit 1
+[ -s /etc/config/network ] || exit 1
+uci -q get network.lan.device >/dev/null || exit 1
 
 if [ -n "$dhcp_default_duid" ]; then
-    uci -q set network.globals.dhcp_default_duid="$dhcp_default_duid"
+    uci -q set network.globals.dhcp_default_duid="$dhcp_default_duid" || exit 1
 fi
 
 if [ -n "$ula_prefix" ]; then
-    uci -q set network.globals.ula_prefix="$ula_prefix"
+    uci -q set network.globals.ula_prefix="$ula_prefix" || exit 1
 fi
-uci -q commit network
+uci -q commit network || exit 1
+
+trap - EXIT HUP INT TERM
+rm -rf "$backup"
 
 [ "$1" = "-k" ] || /etc/init.d/network reload
