@@ -9,10 +9,16 @@ if type 'platform_do_upgrade' >/dev/null 2>/dev/null; then
 	platform_do_upgrade "$IMAGE"
 else
 	default_do_upgrade "$IMAGE"
-fi
+fi || {
+	v "Firmware upgrade failed"
+	exit 1
+}
 
 if [ -n "$UPGRADE_BACKUP" ] && type 'platform_copy_config' >/dev/null 2>/dev/null; then
-	platform_copy_config
+	platform_copy_config || {
+		v "Failed to copy configuration"
+		exit 1
+	}
 fi
 
 v "Upgrade completed"

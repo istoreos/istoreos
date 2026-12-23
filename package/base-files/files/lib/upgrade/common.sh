@@ -89,7 +89,7 @@ get_image() { # <source> [ <command> ]
 	if [ -z "$cmd" ]; then
 		local magic="$(dd if="$from" bs=2 count=1 2>/dev/null | hexdump -n 2 -e '1/1 "%02x"')"
 		case "$magic" in
-			1f8b) cmd="busybox zcat";;
+			1f8b) cmd="busybox gunzip -c";;
 			*) cmd="cat";;
 		esac
 	fi
@@ -98,13 +98,23 @@ get_image() { # <source> [ <command> ]
 }
 
 get_image_dd() {
-	local from="$1"; shift
+	local from="$1" err ret=0; shift
 
 	(
-		exec 3>&2
-		( exec 3>&2; get_image "$from" 2>&1 1>&3 | grep -v -F ' Broken pipe'     ) 2>&1 1>&3 \
-			| ( exec 3>&2; dd "$@" 2>&1 1>&3 | grep -v -E ' records (in|out)') 2>&1 1>&3
-		exec 3>&-
+		set -o pipefail
+		exec 3>&1
+		{
+			exec 4>&1
+			err="$(get_image "$from" 2>&1 >&4)" || ret=$?
+			# A bounded read can close the pipe early, even with SIGPIPE ignored.
+			case "$ret:$err" in
+				141:*|1:*" Broken pipe")
+					case " $*" in *" count="*) exit 0;; esac
+					;;
+			esac
+			[ -z "$err" ] || echo "$err" >&2
+			exit "$ret"
+		} | dd "$@" 2>&1 >&3 | sed '/ records in$/d; / records out$/d' >&2
 	)
 }
 
@@ -282,7 +292,7 @@ get_partitions() { # <device> <filename>
 		local magic=$(dd if="$disk" bs=2 count=1 skip=255 2>/dev/null)
 		if [ "$magic" != $'\x55\xAA' ]; then
 			v "Invalid partition table on $disk"
-			exit
+			exit 1
 		fi
 
 		rm -f "/tmp/partmap.$filename"
@@ -331,10 +341,15 @@ indicate_upgrade() {
 default_do_upgrade() {
 	sync
 	echo 3 > /proc/sys/vm/drop_caches
-	if [ -n "$UPGRADE_BACKUP" ]; then
-		get_image "$1" "$2" | mtd $MTD_ARGS $MTD_CONFIG_ARGS -j "$UPGRADE_BACKUP" write - "${PART_NAME:-image}"
-	else
-		get_image "$1" "$2" | mtd $MTD_ARGS write - "${PART_NAME:-image}"
-	fi
-	[ $? -ne 0 ] && exit 1
+	(
+		set -o pipefail
+		if [ -n "$UPGRADE_BACKUP" ]; then
+			get_image "$1" "$2" | mtd $MTD_ARGS $MTD_CONFIG_ARGS -j "$UPGRADE_BACKUP" write - "${PART_NAME:-image}"
+		else
+			get_image "$1" "$2" | mtd $MTD_ARGS write - "${PART_NAME:-image}"
+		fi
+	) || {
+		v "Failed to write firmware to MTD"
+		exit 1
+	}
 }
