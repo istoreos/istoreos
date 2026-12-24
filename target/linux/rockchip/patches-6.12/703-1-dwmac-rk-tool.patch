@@ -22,7 +22,7 @@ Subject: [PATCH] drivers/dwmac-rk: fix dwmac-rk-tool CE
  
  	if (likely(priv->plat->fix_mac_speed))
 -		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed);
-+		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed, dwmac_rk_get_phy_interface(priv));
++		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed, PHY_INTERFACE_MODE_RGMII);
  
  	return 0;
  }
@@ -31,7 +31,7 @@ Subject: [PATCH] drivers/dwmac-rk: fix dwmac-rk-tool CE
  
  	if (likely(priv->plat->fix_mac_speed))
 -		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed);
-+		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed, dwmac_rk_get_phy_interface(priv));
++		priv->plat->fix_mac_speed(priv->plat->bsp_priv, speed, PHY_INTERFACE_MODE_RGMII);
  
  	return 0;
  }
