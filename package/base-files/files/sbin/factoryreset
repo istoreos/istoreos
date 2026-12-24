@@ -47,7 +47,7 @@ do_reset_nofs()
   #   return 1
   # fi
 
-  echo "RESET000" | dd of="$OVERLAY_DEV" bs=512 count=1 conv=notrunc,sync,fsync 2>/dev/null
+  echo "RESET000" | dd of="$OVERLAY_DEV" bs=512 count=1 conv=notrunc,sync,fsync 2>/dev/null || return 1
   echo 3 > /proc/sys/vm/drop_caches
   return 0
 }
@@ -55,8 +55,8 @@ do_reset_nofs()
 do_reset_ext_overlay()
 {
   [ -d /ext_overlay ] && mountpoint -q /ext_overlay || return 0
-  rm -f /ext_overlay/etc/.extroot-uuid
-  touch /ext_overlay/.reset
+  rm -f /ext_overlay/etc/.extroot-uuid || return 1
+  touch /ext_overlay/.reset || return 1
   sync /ext_overlay
 }
 
@@ -68,13 +68,13 @@ do_reset()
     mkdir /overlay/upper
     sync /overlay
   else
-    do_reset_nofs
-    do_reset_ext_overlay
+    do_reset_nofs || exit 1
+    do_reset_ext_overlay || exit 1
   fi
   if [ -f /lib/upgrade/keep.d/grub ]; then
-    cat /lib/upgrade/keep.d/grub | while read; do
-      rm -f "$REPLY"
-    done
+    while read -r || [ -n "$REPLY" ]; do
+      rm -f "$REPLY" || exit 1
+    done < /lib/upgrade/keep.d/grub || exit 1
   fi
   [ "$REBOOT" = "y" ] && reboot
   exit 0
