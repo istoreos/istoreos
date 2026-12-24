@@ -12,12 +12,12 @@ split_installed_db() {
 	local line
 	local gap=1
 	exec 3>/dev/null
-	rm -rf $2 || return 1
-	mkdir -p $2 || return 1
+	rm -rf $2
+	mkdir -p $2
 	cat $1 | while read; do
 		line="$REPLY"
 		if [[ -z "$line" ]]; then
-			echo >&3 || return 1
+			echo >&3
 			exec 3>&-
 			exec 3>/dev/null
 			gap=1
@@ -27,24 +27,21 @@ split_installed_db() {
 				exec 3>$2/.tmp
 				gap=0
 			fi
-			echo "$line" >&3 || return 1
+			echo "$line" >&3
 			if [[ -e $2/.tmp && \( "$line" = "Package: "* || "$line" = "P:"* \) ]]; then
 				line="${line#*:}"
 				line=${line##* }
-				mv $2/.tmp $2/$line || return 1
+				mv $2/.tmp $2/$line
 			fi
 		fi
-	done || return 1
+	done
 	exec 3>&-
 }
 
 split_both_status() {
-	local pid ret=0
 	split_installed_db /$PKG_INSTALLED /tmp/newopkgstatus &
-	pid=$!
-	split_installed_db /rom/$PKG_INSTALLED /tmp/romopkgstatus || ret=1
-	wait "$pid" || ret=1
-	return $ret
+	split_installed_db /rom/$PKG_INSTALLED /tmp/romopkgstatus &
+	wait
 }
 
 ls_all_pkgs() {
@@ -69,12 +66,11 @@ rebuild_installed_db() {
 					elif [[ -e /tmp/romopkgstatus/$line ]]; then
 						echo /tmp/romopkgstatus/$line
 					else
-						sed -i -e '/^D:/d' -e 's/^V:.*$/V:'$DUMMY_VERSION'/g' /tmp/newopkgstatus/$line || return 1
+						sed -i -e '/^D:/d' -e 's/^V:.*$/V:'$DUMMY_VERSION'/g' /tmp/newopkgstatus/$line
 						echo /tmp/newopkgstatus/$line
 					fi
 				elif grep -qm1 '^Version: '$DUMMY_VERSION'$' /usr/lib/opkg/info/$line.control; then
 					[ -e /tmp/romopkgstatus/$line ] && echo /tmp/romopkgstatus/$line
-					continue
 				else
 					echo /tmp/newopkgstatus/$line
 				fi
@@ -136,8 +132,8 @@ rebuild_apk_world(){
 
 		[ -f "/$PKG_BASE/$pkgname.$PKG_EXT" ] && echo "$line"
 	done > /tmp/apk_world
-	[ -s /tmp/apk_world ] && cat /tmp/apk_world > /etc/apk/world
-	rm -f /tmp/apk_world
+	[ -s /tmp/apk_world ] && cat /tmp/apk_world > /etc/apk/world.new && rm -f /etc/apk/world && mv /etc/apk/world.new /etc/apk/world
+	rm -f /tmp/apk_world /etc/apk/world.new
 }
 
 rebuild_etc_passwd() {
@@ -156,6 +152,8 @@ boot() {
 	[ -f /.recovery_mode ] && return 0
 
 	if [ -f /etc/uci-defaults/.upgrading ]; then
+		rm -f /etc/uci-defaults/.upgrading
+
 		APK=false
 		PKG_BASE=usr/lib/opkg/info
 		PKG_EXT=control
@@ -171,18 +169,9 @@ boot() {
 		}
 
 		is_overlayed "/$PKG_INSTALLED" && {
-			local tmp="/$PKG_INSTALLED.tmp"
-			(
-				set -o pipefail
-				split_both_status &&
-					rebuild_installed_db > "$tmp" &&
-					[ -s "$tmp" ] &&
-					mv "$tmp" "/$PKG_INSTALLED"
-			) || {
-				rm -f "$tmp"
-				clean_tmp_files
-				return 1
-			}
+			split_both_status
+			rebuild_installed_db > "/$PKG_INSTALLED.tmp" && mv "/$PKG_INSTALLED.tmp" "/$PKG_INSTALLED"
+			rm -f "/$PKG_INSTALLED.tmp"
 			clean_tmp_files
 		}
 		if $APK && is_overlayed "/etc/apk/world"; then
@@ -200,6 +189,5 @@ boot() {
 		is_overlayed /etc/group && {
 			rebuild_etc_group
 		}
-		rm -f /etc/uci-defaults/.upgrading
 	fi
 }
