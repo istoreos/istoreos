@@ -63,13 +63,10 @@ do_reset_ext_overlay()
 do_reset()
 {
   if [ -f /.recovery_mode ]; then
-    mount_root && mountpoint -q /overlay || {
-      echo "/overlay mount failed!" >&2
-      exit 1
-    }
-    rm -rf /overlay/upper || exit 1
-    mkdir /overlay/upper || exit 1
-    sync /overlay || exit 1
+    mount_root || ( echo "/overlay mount failed!" ; exit 1 )
+    rm -rf /overlay/upper
+    mkdir /overlay/upper
+    sync /overlay
   else
     do_reset_nofs || exit 1
     do_reset_ext_overlay || exit 1
