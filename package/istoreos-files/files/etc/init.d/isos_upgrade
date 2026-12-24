@@ -132,7 +132,7 @@ rebuild_apk_world(){
 
 		[ -f "/$PKG_BASE/$pkgname.$PKG_EXT" ] && echo "$line"
 	done > /tmp/apk_world
-	[ -s /tmp/apk_world ] && cat /tmp/apk_world > /etc/apk/world.new && rm -f /etc/apk/world && mv /etc/apk/world.new /etc/apk/world
+	[ -s /tmp/apk_world ] && cat /tmp/apk_world > /etc/apk/world.new && mv /etc/apk/world.new /etc/apk/world
 	rm -f /tmp/apk_world /etc/apk/world.new
 }
 
@@ -170,7 +170,9 @@ boot() {
 
 		is_overlayed "/$PKG_INSTALLED" && {
 			split_both_status
-			rebuild_installed_db > "/$PKG_INSTALLED.tmp" && mv "/$PKG_INSTALLED.tmp" "/$PKG_INSTALLED"
+			rebuild_installed_db > "/$PKG_INSTALLED.tmp" &&
+				[ -s "/$PKG_INSTALLED.tmp" ] &&
+				mv "/$PKG_INSTALLED.tmp" "/$PKG_INSTALLED"
 			rm -f "/$PKG_INSTALLED.tmp"
 			clean_tmp_files
 		}
