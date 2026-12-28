@@ -701,7 +701,6 @@ define KernelPackage/ikconfig
   KCONFIG:=CONFIG_IKCONFIG \
 	   CONFIG_IKCONFIG_PROC=y
   FILES:=$(LINUX_DIR)/kernel/configs.ko
-  AUTOLOAD:=$(call AutoLoad,70,configs)
 endef
 
 define KernelPackage/ikconfig/description
