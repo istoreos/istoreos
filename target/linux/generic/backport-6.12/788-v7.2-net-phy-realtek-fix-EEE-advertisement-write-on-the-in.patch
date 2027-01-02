@@ -1,0 +1,35 @@
+From 202fef9bbbf5784487eec27581389c6fb97c350d Mon Sep 17 00:00:00 2001
+From: Oleksij Rempel <o.rempel@pengutronix.de>
+Date: Thu, 6 Aug 2026 15:47:16 +0200
+Subject: net: phy: realtek: fix EEE advertisement write on the
+ internal PHY MMD path
+
+In rtlgen_write_mmd(), the MDIO_AN_EEE_ADV case swaps the arguments to
+rtlgen_write_vend2(): it passes the MMD register number as the OCP address
+and the OCP address constant as the value. The caller's value is discarded
+and the write lands on the wrong register, so the EEE advertisement cannot
+be configured on the affected PHYs.
+
+Mirror rtlgen_read_mmd() and write the value to RTL_MDIO_AN_EEE_ADV.
+
+Fixes: da681ed73fb9 ("net: phy: realtek: improve mmd register access for internal PHY's")
+Signed-off-by: Oleksij Rempel <o.rempel@pengutronix.de>
+Reviewed-by: Andrew Lunn <andrew@lunn.ch>
+Reviewed-by: Nicolai Buchwitz <nb@tipi-net.de>
+Link: https://patch.msgid.link/20260806134716.3511821-1-o.rempel@pengutronix.de
+Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+---
+ drivers/net/phy/realtek/realtek_main.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+--- a/drivers/net/phy/realtek/realtek_main.c
++++ b/drivers/net/phy/realtek/realtek_main.c
+@@ -1191,7 +1191,7 @@ static int rtlgen_write_mmd(struct phy_device *phydev, int devnum, u16 regnum,
+ 	if (devnum == MDIO_MMD_VEND2)
+ 		ret = rtlgen_write_vend2(phydev, regnum, val);
+ 	else if (devnum == MDIO_MMD_AN && regnum == MDIO_AN_EEE_ADV)
+-		ret = rtlgen_write_vend2(phydev, regnum, RTL_MDIO_AN_EEE_ADV);
++		ret = rtlgen_write_vend2(phydev, RTL_MDIO_AN_EEE_ADV, val);
+ 	else
+ 		ret = -EOPNOTSUPP;
+ 
